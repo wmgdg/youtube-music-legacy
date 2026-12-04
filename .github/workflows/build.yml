@@ -37,6 +37,12 @@ jobs:
         working-directory: ./MIDPlay
         run: ant release
 
+      - name: Inspect generated APK
+        run: |
+          find MIDPlay/bin -maxdepth 2 -type f -printf '%p (%s bytes)\n' || true
+          file MIDPlay/bin/* || true
+          unzip -t MIDPlay/bin/MIDPlay-release-unsigned.apk || true
+
       - name: Align and sign APK
         run: |
           ./android-sdk-linux/build-tools/23.0.1/zipalign -f -v 4 \
