@@ -36,10 +36,10 @@ jobs:
       - name: Generate Ant Build Files
         run: |
           # パスを解凍された ./midplay フォルダに指定
-          ./android-sdk-linux/tools/android update project --path ./midplay --target android-10
+          ./android-sdk-linux/tools/android update project --path ./MIDPlay --target android-10
 
       - name: Build Unsigned APK via Ant
-        working-directory: ./midplay
+        working-directory: ./MIDPlay
         run: ant release
 
       - name: Manual v1 Signing (Jarsigner & Zipalign)
@@ -51,11 +51,11 @@ jobs:
           jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore retro.keystore -storepass password123 midplay/bin/MIDPlay-release-unsigned.apk retrokey
           
           # Zipalignの実行
-          ./android-sdk-linux/build-tools/23.0.1/zipalign -v 4 midplay/bin/MIDPlay-release-unsigned.apk midplay/bin/MIDPlay-release.apk
+          ./android-sdk-linux/build-tools/23.0.1/zipalign -v 4 MIDPlay/bin/MIDPlay-release-unsigned.apk midplay/bin/MIDPlay-release.apk
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v3
         with:
           name: MIDPlay-Legacy-APK
           # アップロードするパスも解凍先のbinフォルダを指定
-          path: midplay/bin/MIDPlay-release.apk
+          path: MIDPlay/bin/MIDPlay-release.apk
