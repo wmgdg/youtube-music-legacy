@@ -15,23 +15,32 @@ jobs:
           java-version: '8'
           distribution: 'temurin'
 
-      - name: Install Ant, Unzip and 32-bit Architecture dependencies
+      - name: Install dependencies
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y ant unzip libc6:i386 libstdc++6:i386 zlib1g:i386
+          sudo apt-get install -y ant unzip
+          sudo apt-get install -y libc6:i386
+          sudo apt-get install -y libstdc++6:i386
+          sudo apt-get install -y zlib1g:i386
 
       - name: Unzip project files
         run: unzip MIDPlay.zip
 
-      - name: Download and Configure Legacy Android SDK (r24.4.1)
+      - name: Download Android SDK
         run: |
-          wget https://dl.google.com/android/android-sdk_r24.4.1-linux.tgz
-          tar xzf android-sdk_r24.4.1-linux.tgz
-          echo "y" | ./android-sdk-linux/tools/android update sdk --no-ui --all --filter platform-tools,build-tools-23.0.1,android-10
+          SDK=android-sdk_r24.4.1-linux.tgz
+          wget https://dl.google.com/android/$SDK
+          tar xzf $SDK
+          F=platform-tools,build-tools-23.0.1
+          F=$F,android-10
+          A=./android-sdk-linux/tools/android
+          echo "y" | $A update sdk --no-ui --all --filter $F
 
       - name: Generate Ant Build Files
-        run: ./android-sdk-linux/tools/android update project --path ./MIDPlay --target android-10
+        run: |
+          A=./android-sdk-linux/tools/android
+          $A update project --path ./MIDPlay --target android-10
 
       - name: Build Unsigned APK via Ant
         working-directory: ./MIDPlay
@@ -41,16 +50,38 @@ jobs:
         run: |
           UNSIGNED=$(find ./MIDPlay -name "*-release-unsigned.apk" | head -n 1)
           if [ -z "$UNSIGNED" ]; then
-            echo "unsigned APK が見つかりません"
+            echo "unsigned APK not found"
             exit 1
           fi
-          echo "使うAPK: $UNSIGNED"
+          echo "APK: $UNSIGNED"
 
-          keytool -genkey -v -keystore retro.keystore -alias retrokey -keyalg RSA -keysize 2048 -validity 10000 -storepass password123 -keypass password123 -dname "CN=MIDPlay, OU=Retro, O=RetroApp, L=Unknown, ST=Unknown, C=US"
+          K=()
+          K+=(-genkey -v)
+          K+=(-keystore retro.keystore)
+          K+=(-alias retrokey)
+          K+=(-keyalg RSA -keysize 2048)
+          K+=(-validity 10000)
+          K+=(-storepass password123)
+          K+=(-keypass password123)
+          K+=(-dname "CN=MIDPlay, O=RetroApp, C=US")
+          keytool "${K[@]}"
 
-          jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore retro.keystore -storepass password123 -signedjar MIDPlay-signed.apk "$UNSIGNED" retrokey
+          J=()
+          J+=(-verbose)
+          J+=(-sigalg SHA1withRSA)
+          J+=(-digestalg SHA1)
+          J+=(-keystore retro.keystore)
+          J+=(-storepass password123)
+          J+=(-signedjar MIDPlay-signed.apk)
+          J+=("$UNSIGNED" retrokey)
+          jarsigner "${J[@]}"
 
-          ./android-sdk-linux/build-tools/23.0.1/zipalign -f -v 4 MIDPlay-signed.apk MIDPlay-release.apk
+          Z=./android-sdk-linux/build-tools/23.0.1/zipalign
+          $Z -f -v 4 MIDPlay-signed.apk MIDPlay-release.apk
 
       - name: Upload Artifact
-        uses:
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIDPlay-Legacy-APK
+          path: MIDPlay-release.apk
+          if-no-files-found: error
