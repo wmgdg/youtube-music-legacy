@@ -43,7 +43,7 @@ jobs:
           file MIDPlay/bin/* || true
           unzip -t MIDPlay/bin/MIDPlay-release-unsigned.apk || true
 
-       - name: Align and sign APK
+      - name: Align and sign APK
         run: |
           echo "=== 見つかったAPK ==="
           find . -name "*.apk" -exec ls -la {} \;
@@ -68,14 +68,3 @@ jobs:
 
           jarsigner -verbose \
             -sigalg SHA1withRSA -digestalg SHA1 \
-            -keystore retro.keystore -storepass password123 \
-            -signedjar "$OUTDIR/MIDPlay-release.apk" \
-            "$OUTDIR/MIDPlay-release-aligned.apk" \
-            retrokey
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: MIDPlay-Legacy-APK
-          path: MIDPlay/bin/MIDPlay-release.apk
-          if-no-files-found: error
