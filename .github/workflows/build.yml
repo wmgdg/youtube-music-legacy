@@ -43,29 +43,34 @@ jobs:
           file MIDPlay/bin/* || true
           unzip -t MIDPlay/bin/MIDPlay-release-unsigned.apk || true
 
-      - name: Align and sign APK
+       - name: Align and sign APK
         run: |
+          echo "=== 見つかったAPK ==="
+          find . -name "*.apk" -exec ls -la {} \;
+
+          UNSIGNED=$(find . -path ./android-sdk-linux -prune -o -name "*-release-unsigned.apk" -print | head -n 1)
+          if [ -z "$UNSIGNED" ]; then
+            echo "unsigned APK が見つかりません。ビルドステップのログを確認してください"
+            exit 1
+          fi
+          echo "使うAPK: $UNSIGNED"
+          OUTDIR=$(dirname "$UNSIGNED")
+
           ./android-sdk-linux/build-tools/23.0.1/zipalign -f -v 4 \
-            MIDPlay/bin/MIDPlay-release-unsigned.apk \
-            MIDPlay/bin/MIDPlay-release-aligned.apk
+            "$UNSIGNED" "$OUTDIR/MIDPlay-release-aligned.apk"
 
           keytool -genkey -v \
             -keystore retro.keystore \
             -alias retrokey \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass password123 \
-            -keypass password123 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass password123 -keypass password123 \
             -dname 'CN=MIDPlay, OU=Retro, O=RetroApp, L=Unknown, ST=Unknown, C=US'
 
           jarsigner -verbose \
-            -sigalg SHA1withRSA \
-            -digestalg SHA1 \
-            -keystore retro.keystore \
-            -storepass password123 \
-            -signedjar MIDPlay/bin/MIDPlay-release.apk \
-            MIDPlay/bin/MIDPlay-release-aligned.apk \
+            -sigalg SHA1withRSA -digestalg SHA1 \
+            -keystore retro.keystore -storepass password123 \
+            -signedjar "$OUTDIR/MIDPlay-release.apk" \
+            "$OUTDIR/MIDPlay-release-aligned.apk" \
             retrokey
 
       - name: Upload Artifact
