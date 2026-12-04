@@ -1,42 +1,22 @@
-name: Legacy Android 1.5-2.3 Build
-
-on: [push, pull_request]
-
-jobs:
-  build:
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 8
-        uses: actions/setup-java@v4
-        with:
-          java-version: '8'
-          distribution: 'temurin'
-
-      - name: Install Ant, Unzip and 32-bit Architecture dependencies
-        run: |
-          sudo dpkg --add-architecture i386
-          sudo apt-get update
-          sudo apt-get install -y ant unzip libc6:i386 libstdc++6:i386 zlib1g:i386
-
-      - name: Unzip project files
-        run: unzip MIDPlay.zip
-
-      - name: Download and Configure Legacy Android SDK (r24.4.1)
-        run: |
-          wget https://dl.google.com/android/android-sdk_r24.4.1-linux.tgz
-          tar xzf android-sdk_r24.4.1-linux.tgz
-          echo "y" | ./android-sdk-linux/tools/android update sdk --no-ui --all --filter platform-tools,build-tools-23.0.1,android-10
-
-      - name: Generate Ant Build Files
-        run: ./android-sdk-linux/tools/android update project --path ./MIDPlay --target android-10
-
-      - name: Build Unsigned APK via Ant
-        working-directory: ./MIDPlay
-        run: ant release
-
       - name: Sign and align APK
         run: |
-          keytool -genkey -v -keystore retro.keystore -alias retrokey -keyalg RSA -keysize 2048 -validity 10000 -storepass password123 -keypass password123 -dname "
+          keytool -genkey -v \
+            -keystore retro.keystore \
+            -alias retrokey \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass password123 \
+            -keypass password123 \
+            -dname 'CN=MIDPlay, OU=Retro, O=RetroApp, L=Unknown, ST=Unknown, C=US'
+
+          jarsigner -verbose \
+            -sigalg SHA1withRSA \
+            -digestalg SHA1 \
+            -keystore retro.keystore \
+            -storepass password123 \
+            MIDPlay/bin/MIDPlay-release-unsigned.apk retrokey
+
+          ./android-sdk-linux/build-tools/23.0.1/zipalign -v 4 \
+            MIDPlay/bin/MIDPlay-release-unsigned.apk \
+            MIDPlay/bin/MIDPlay-release.apk
