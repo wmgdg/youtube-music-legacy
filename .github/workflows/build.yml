@@ -4,7 +4,7 @@ on: [push, pull_request]
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout Code
         uses: actions/checkout@v2
@@ -47,11 +47,8 @@ jobs:
           # キーストアの作成
           keytool -genkey -v -keystore retro.keystore -alias retrokey -keyalg RSA -keysize 2048 -validity 10000 -storepass password123 -keypass password123 -dname "CN=MIDPlay, OU=Retro, O=RetroApp, L=Unknown, S=Unknown, C=US"
           
-          # 解凍先(midplay/bin)のAPKに対して署名
-          jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore retro.keystore -storepass password123 midplay/bin/MIDPlay-release-unsigned.apk retrokey
-          
-          # Zipalignの実行
-          ./android-sdk-linux/build-tools/23.0.1/zipalign -v 4 MIDPlay/bin/MIDPlay-release-unsigned.apk midplay/bin/MIDPlay-release.apk
+                  jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore retro.keystore -storepass password123 MIDPlay/bin/MIDPlay-release-unsigned.apk retrokey
+          ./android-sdk-linux/build-tools/23.0.1/zipalign -v 4 MIDPlay/bin/MIDPlay-release-unsigned.apk MIDPlay/bin/MIDPlay-release.apk
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v3
