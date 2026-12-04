@@ -24,7 +24,7 @@ jobs:
       - name: Unzip project files
         run: |
           # リポジトリ直下の midplay.zip を解凍 (midplayフォルダが展開される想定)
-          unzip midplay.zip
+          unzip MIDPlay.zip
 
       - name: Download and Configure Legacy Android SDK (r24.4.1)
         run: |
