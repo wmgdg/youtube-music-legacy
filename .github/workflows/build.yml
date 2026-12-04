@@ -50,9 +50,11 @@ jobs:
                   jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore retro.keystore -storepass password123 MIDPlay/bin/MIDPlay-release-unsigned.apk retrokey
           ./android-sdk-linux/build-tools/23.0.1/zipalign -v 4 MIDPlay/bin/MIDPlay-release-unsigned.apk MIDPlay/bin/MIDPlay-release.apk
 
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v3
+           - name: Upload Artifact
+        uses: actions/upload-artifact@v4
         with:
+          name: MIDPlay-Legacy-APK
+          path: MIDPlay/bin/MIDPlay-release.apk
           name: MIDPlay-Legacy-APK
           # アップロードするパスも解凍先のbinフォルダを指定
           path: MIDPlay/bin/MIDPlay-release.apk
