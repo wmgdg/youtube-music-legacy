@@ -37,34 +37,20 @@ jobs:
         working-directory: ./MIDPlay
         run: ant release
 
-      - name: Inspect generated APK
+      - name: Sign and align APK
         run: |
-          find MIDPlay/bin -maxdepth 2 -type f -printf '%p (%s bytes)\n' || true
-          file MIDPlay/bin/* || true
-          unzip -t MIDPlay/bin/MIDPlay-release-unsigned.apk || true
-
-      - name: Align and sign APK
-        run: |
-          echo "=== 見つかったAPK ==="
-          find . -name "*.apk" -exec ls -la {} \;
-
-          UNSIGNED=$(find . -path ./android-sdk-linux -prune -o -name "*-release-unsigned.apk" -print | head -n 1)
+          UNSIGNED=$(find ./MIDPlay -name "*-release-unsigned.apk" | head -n 1)
           if [ -z "$UNSIGNED" ]; then
-            echo "unsigned APK が見つかりません。ビルドステップのログを確認してください"
+            echo "unsigned APK が見つかりません"
             exit 1
           fi
           echo "使うAPK: $UNSIGNED"
-          OUTDIR=$(dirname "$UNSIGNED")
 
-          ./android-sdk-linux/build-tools/23.0.1/zipalign -f -v 4 \
-            "$UNSIGNED" "$OUTDIR/MIDPlay-release-aligned.apk"
+          keytool -genkey -v -keystore retro.keystore -alias retrokey -keyalg RSA -keysize 2048 -validity 10000 -storepass password123 -keypass password123 -dname "CN=MIDPlay, OU=Retro, O=RetroApp, L=Unknown, ST=Unknown, C=US"
 
-          keytool -genkey -v \
-            -keystore retro.keystore \
-            -alias retrokey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass password123 -keypass password123 \
-            -dname 'CN=MIDPlay, OU=Retro, O=RetroApp, L=Unknown, ST=Unknown, C=US'
+          jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore retro.keystore -storepass password123 -signedjar MIDPlay-signed.apk "$UNSIGNED" retrokey
 
-          jarsigner -verbose \
-            -sigalg SHA1withRSA -digestalg SHA1 \
+          ./android-sdk-linux/build-tools/23.0.1/zipalign -f -v 4 MIDPlay-signed.apk MIDPlay-release.apk
+
+      - name: Upload Artifact
+        uses:
